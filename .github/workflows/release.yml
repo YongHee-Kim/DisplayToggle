@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The release tag always comes from Cargo.toml, for manual and tag-push runs alike.
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          $tag = "v$version"
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne $tag) {
+            throw "Tag $env:GITHUB_REF_NAME does not match Cargo.toml version $version"
+          }
+          $refs = @(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          if ($refs -and ($refs[-1] -split "\s+")[0] -ne $env:GITHUB_SHA) {
+            throw "Tag $tag already points to another commit. Bump the version in Cargo.toml."
+          }
+          "TAG=$tag" >> $env:GITHUB_ENV
+
+      - name: Build
+        run: |
+          rustup update stable --no-self-update
+          cargo +stable build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "display-toggle-$env:TAG-x86_64-windows"
+          New-Item -ItemType Directory dist | Out-Null
+          Compress-Archive -Path target/release/display-toggle.exe, README.md, LICENSE -DestinationPath "dist/$name.zip"
+          Copy-Item target/release/display-toggle.exe dist/
+          Get-ChildItem dist -File | ForEach-Object {
+            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt
+
+      # Creates the release (and tag) if needed, else adds the files to the existing release.
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem dist -File).FullName
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $files --clobber
+          } else {
+            $flags = @("--generate-notes", "--target", $env:GITHUB_SHA)
+            if ($env:TAG.Contains("-")) { $flags += "--prerelease" }
+            gh release create $env:TAG $files @flags
+          }
+          exit $LASTEXITCODE
