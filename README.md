@@ -5,8 +5,7 @@
 *The default mode: PC Screen ⇄ Second Screen. To toggle with Extend or Duplicate instead,
 run with `--mode 2` or `--mode 3`; see [toggle modes](#toggle-modes).*
 
-A small, dependency-free Windows utility that flips between **PC Screen only** (built-in
-laptop panel) and a second display mode with a single keypress. The second mode is
+A small, dependency-free Windows utility that flips between **PC Screen** and a second display mode with a single keypress. The second mode is
 **Second Screen only**, **Extend** or **Duplicate**, depending on the [toggle mode](#toggle-modes).
 It then **verifies** that the switch really happened.
 
@@ -31,11 +30,7 @@ The middle line names the mode that is really active: `PC Screen`, `Second Scree
 `Extend`, `Duplicate` or `No Display`. Accent colors: green = PC Screen,
 blue = Second Screen, violet = Extend, orange = Duplicate.
 
-- **Sound:** a falling chime (Sol→Do) for PC Screen, a rising one (Do→Sol) for Second
-  Screen, an arpeggio (Do→Mi→Sol) for Extend, an octave (Do→Do') for Duplicate, and a
-  low double buzz on failure. Sounds play only once the result is known.
 - **Dismiss:** click any mouse button. The overlay fades out and the program exits.
-  The overlay ignores the mouse, so clicks also reach whatever is underneath it.
 - Monitor names are the ones each monitor reports about itself. A monitor that reports no
   name shows as *Built-in Display* / *External Display*.
 
@@ -53,9 +48,7 @@ runtime dependencies. Copy it anywhere you like, for example `C:\Tools\display-t
 ### Icon
 
 The app icon is drawn in `assets/icon.svg`. `build.rs` embeds `assets/icon.ico` in the
-exe using `rc.exe` from the Windows SDK. Shortcuts pick it up automatically; if no SDK
-is found, the build only prints a warning. After editing the SVG, regenerate the icon
-(needs Pillow and Microsoft Edge):
+exe using `rc.exe` from the Windows SDK. Shortcuts pick it up automatically
 
 ```powershell
 python assets/build_icon.py
@@ -121,25 +114,6 @@ cannot read the current state from Windows.
 > Shortcuts in other folders ignore the hotkey. If nothing happens, sign out and back in once.
 > Windows can take a second or two to react to these hotkeys.
 
-### Option B: AutoHotkey (faster, any key combination)
-
-Install [AutoHotkey v2](https://www.autohotkey.com/) and create `DisplayToggle.ahk`:
-
-```ahk
-#Requires AutoHotkey v2.0
-#+d::Run '"C:\Tools\display-toggle.exe" --mode 1'   ; Win+Shift+D: PC <-> Second Screen
-#+e::Run '"C:\Tools\display-toggle.exe" --mode 2'   ; Win+Shift+E: PC <-> Extend
-#+c::Run '"C:\Tools\display-toggle.exe" --mode 3'   ; Win+Shift+C: PC <-> Duplicate
-```
-
-To start the script at login, put it (or a shortcut to it) in the Startup folder
-(`Win+R`, then `shell:startup`).
-
-### Option C: PowerToys Keyboard Manager
-
-In **PowerToys → Keyboard Manager → Remap a shortcut**, add a shortcut with the action
-**Run Program**, point it at `display-toggle.exe` and put `--mode 2` (for example) in
-**Args**.
 
 ## Troubleshooting
 
